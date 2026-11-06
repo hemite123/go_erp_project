@@ -1,0 +1,29 @@
+# --- STAGE 1: Build the Go application ---
+FROM golang:1.27-alpine AS builder
+
+# Set the working directory inside the container
+WORKDIR /app
+
+# Copy dependency manifests first to leverage Docker layer caching
+COPY go.mod go.sum ./
+RUN go mod download
+
+# Copy the rest of the source code
+COPY . .
+
+# Compile the binary with CGO disabled for cross-compilation/portability
+RUN CGO_ENABLED=0 GOOS=linux go build -o /erpservice .
+
+# --- STAGE 2: Create the minimal final runtime image ---
+FROM alpine:latest
+
+WORKDIR /root/
+
+# Copy the compiled binary from the builder stage
+COPY --from=builder /erpservice  .
+
+# Expose the application port
+EXPOSE 8080
+
+# Execute the application
+CMD ["./erpservice"]
