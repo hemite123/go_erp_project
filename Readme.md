@@ -51,3 +51,12 @@ Unit Test :
 
 Notes : 
  - I dont have enought time for create a frontend cause im still on working 8 - 5 but the next task i want to do is create a simple react file with typscript and integrate with it after that enhance some security using JWT on the API call so for now i only provide the backend sorry if not done at the frontend cause i on working
+
+
+ .ENV Format:
+DB_HOST=localhost
+DB_PORT=5432
+DB_USER=postgres
+DB_PASSWORD=test123
+DB_NAME=erpdb
+DB_SSLMODE=disable
