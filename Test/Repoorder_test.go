@@ -37,6 +37,10 @@ func TestAddOrderRace(t *testing.T) {
         		{
            		 	"sku": "AA325235342",
             		"qty": 1
+        			},
+					{
+           		 	"sku": "A22",
+            		"qty": 1
         			}
     			]
 			}`
