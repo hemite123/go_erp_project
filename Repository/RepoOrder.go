@@ -27,11 +27,6 @@ func AddOrder(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
-	err = tx.QueryRowContext(c, `INSERT INTO sales_orders (customer, total) VALUES ($1, $2) RETURNING id`, order.Customer, order.Total).Scan(&order.ID)
-	if err != nil {
-		c.JSON(http.StatusForbidden, gin.H{"error": err.Error()})
-		return
-	}
 	insertOrderItem, err := tx.PrepareContext(c,
 		`INSERT INTO sales_order_items (order_id, sku, qty, unit_price) VALUES ($1, $2, $3, $4)`,
 	)
@@ -64,11 +59,11 @@ func AddOrder(c *gin.Context) {
 	}
 	query := "select id,name,sku,stock,price from products where sku = ANY($1) FOR UPDATE"
 	row, err := tx.QueryContext(c, query, pq.Array(skus))
-	defer row.Close()
 	if err != nil {
 		c.JSON(http.StatusForbidden, gin.H{"error": err.Error()})
 		return
 	}
+	defer row.Close()
 
 	for row.Next() {
 		var p model.Product
@@ -81,6 +76,12 @@ func AddOrder(c *gin.Context) {
 			return
 		}
 		productList = append(productList, p)
+		order.Total += sku[p.Sku] * p.Price
+	}
+	err = tx.QueryRowContext(c, `INSERT INTO sales_orders (customer, total) VALUES ($1, $2) RETURNING id`, order.Customer, order.Total).Scan(&order.ID)
+	if err != nil {
+		c.JSON(http.StatusForbidden, gin.H{"error": err.Error()})
+		return
 	}
 	for _, itemProduct := range productList {
 		if _, err = insertOrderItem.ExecContext(c, order.ID, itemProduct.Sku, sku[itemProduct.Sku], itemProduct.Price); err != nil {
@@ -97,7 +98,7 @@ func AddOrder(c *gin.Context) {
 			c.JSON(http.StatusConflict, util.ResponseMessage(409, "Error Add Movement ", err.Error()))
 			return
 		}
-		order.Total += sku[itemProduct.Sku] * itemProduct.Price
+
 	}
 	tx.Commit()
 	c.JSON(http.StatusOK, util.ResponseMessage(200, "Success", order))
