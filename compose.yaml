@@ -1,7 +1,16 @@
 services:
+  web:
+    build:
+      context: .
+      dockerfile: DockerFile
+    container_name: golang_app
+    ports:
+      - "8080:8080"
+    depends_on:
+      db:
+        condition: service_healthy
   db:
     image: postgres:16-alpine
-    container_name: postgres_db
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: test123
@@ -10,28 +19,13 @@ services:
       - "5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
+      - ./seed.sql:/docker-entrypoint-initdb.d/seed.sql
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U app_user -d app_database"]
+      test: ["CMD-SHELL", "pg_isready -U postgres -d erpdb"]
       interval: 5s
       timeout: 5s
       retries: 5
 
-  web:
-    build:
-      context: .
-      dockerfile: Dockerfile
-    container_name: golang_app
-    ports:
-      - "8080:8080"
-    environment:
-      DB_HOST: db
-      DB_PORT: 5432
-      DB_USER: app_user
-      DB_PASSWORD: secure_password_123
-      DB_NAME: app_database
-    depends_on:
-      db:
-        condition: service_healthy
 
 volumes:
   pgdata:
